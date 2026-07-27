@@ -7,7 +7,15 @@ test('plugin loads + core 1.x shape', () => {
   assert.equal(gaugePlugin.name, 'gauge');
   assert.ok(gaugePlugin.description.length > 20);
   assert.ok(Array.isArray(gaugePlugin.actions));
-  assert.equal(gaugePlugin.actions.length, 7); // 6 paid + 1 free
+  // ★v0.8.0：新增三個【免費】action（tool contract / catalog+dims / falsifiability）。
+  //   只斷言數量會讓「加了 action 卻沒接進 actions[]」這種死碼溜過去 —— 同時釘住名單。
+  const names = gaugePlugin.actions.map(a => a.name).sort();
+  assert.deepEqual(names, [
+    'GAUGE_CATALOG', 'GAUGE_CROP_DROUGHT', 'GAUGE_FALSIFIABILITY', 'GAUGE_FILING_CHECK',
+    'GAUGE_FLOOD_RISK', 'GAUGE_GRID_STRESS', 'GAUGE_REGION', 'GAUGE_RIVER_READING_FREE',
+    'GAUGE_ROUTE_DISRUPTION', 'GAUGE_TOOL_CONTRACT',
+  ], '★action 名單與預期不符（新增/移除 action 時請一起更新本清單）');
+  assert.equal(gaugePlugin.actions.length, 10); // 6 paid + 4 free
 });
 
 test('每個 action 符合 1.x Action 介面', () => {

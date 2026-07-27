@@ -44,6 +44,25 @@ async function paidGet(rt: IAgentRuntime, path: string): Promise<any> {
   if (!res.ok) throw new Error(`GAUGE ${res.status}: ${(await res.text()).slice(0, 200)}`);
   return res.json();
 }
+// ★v0.8.0(2026-07-27)：三個免費能力，都是服務端当天新增、而外掛之前不知道的。
+//   外掛落後於產品的後果很隐蔽：買家照公開範例做卻拿不到新能力，而機器不會客訴。
+async function toolContract(rt: IAgentRuntime): Promise<any> {
+  // 鍵子BOT 第 3 入口：一次免費呼叫拿到入口、狀態碼語意、定價 —— 交易前應該先讀它。
+  const url = setting(rt, "HOOK_TOOL_URL") || "https://truthbear-tg-counter.zeabur.app/agent/tool";
+  const res = await fetch(url, { method: "GET" });
+  if (!res.ok) throw new Error(`tool contract ${res.status}`);
+  return res.json();
+}
+async function catalogWithDims(rt: IAgentRuntime): Promise<any> {
+  // dims_available：該訊號實際具備哪些加值維度。沒它的話代理只能逐一試買，
+  // 雖然「無此維度」回 422 不收費，但每次都是一趟白跑的往返。
+  return freeGet(rt, "/gauge/catalog");
+}
+async function falsifiability(rt: IAgentRuntime): Promise<any> {
+  // 免費證偽性自驗：每條掛牌的賣點現在是不是真的可證偽。
+  return freeGet(rt, "/gauge/falsifiability");
+}
+
 async function freeGet(rt: IAgentRuntime, path: string): Promise<any> {
   const res = await fetch(baseUrl(rt) + path, { method: "GET" });
   if (!res.ok) throw new Error(`GAUGE ${res.status}: ${(await res.text()).slice(0, 200)}`);
@@ -295,10 +314,74 @@ const checkFilingDistress: Action = {
   ]],
 };
 
+// ★v0.8.0 新增的三個【免費】Action。刻意做成 Action 而非只留 helper：
+//   只加函式沒人呼叫＝死碼，而死碼會讓人以為能力已經接上（本專案吃過這個虧）。
+const getToolContract: Action = {
+  name: "GAUGE_TOOL_CONTRACT",
+  similes: ["TRUTHBEAR_CONTRACT", "GAUGE_ENTRY_POINTS"],
+  description: "Free. Fetch Truth Bear's machine-readable tool contract: entry points, status-code semantics (200/400/402/404/409/429/502/503) and pricing. Read this before transacting.",
+  validate: async () => true,
+  handler: async (rt, _m, _st, _o, cb) => {
+    try {
+      const d = await toolContract(rt);
+      // ★entries 是【物件】(鍵=入口名、值含 method/url)，不是陣列。
+      //   第一版寫成 .map() → 線上實測當場 TypeError。形狀要照實際回應驗過再寫，不能照直覺假設。
+      const entries = Object.entries(d.entries || {})
+        .map(([k, v]: [string, any]) => `${k}=${v?.method || "GET"} ${v?.url || ""}`.trim())
+        .join(" | ");
+      const price = d.pricing ? `${d.pricing.rail || ""}/${d.pricing.network || ""} ${d.pricing.asset || ""}`.trim() : "";
+      cb?.({ text: `Truth Bear tool contract — ${entries || "(see content)"}${price ? `. Pricing: ${price}` : ""}. Status-code semantics included. ${NEUTRAL}`, content: d });
+      return { success: true };
+    } catch (e: any) { cb?.({ text: `tool contract unavailable: ${e.message}` }); return { success: false }; }
+  },
+  examples: [[
+    { name: "{{user1}}", content: { text: "What can Truth Bear do and what does it cost?" } },
+    { name: "{{agent}}", content: { text: "Fetching the machine-readable tool contract…", actions: ["GAUGE_TOOL_CONTRACT"] } },
+  ]],
+};
+
+const getCatalog: Action = {
+  name: "GAUGE_CATALOG",
+  similes: ["GAUGE_SIGNALS", "GAUGE_ENTITIES"],
+  description: "Free. List every signal_id with its VALID entities (they must be used as a pair) and dims_available — which paid add-on dimensions that signal actually has, so you never buy one that returns 422.",
+  validate: async () => true,
+  handler: async (rt, _m, _st, _o, cb) => {
+    try {
+      const d = await catalogWithDims(rt);
+      const n = (d.signals || []).length;
+      const withDims = (d.signals || []).filter((x: any) => (x.dims_available || []).length).length;
+      cb?.({ text: `${n} signals; ${withDims} have paid add-on dimensions (ruler/calibrated/strata/history). Pair signal_id with entities[] from the same row. ${NEUTRAL}`, content: d });
+      return { success: true };
+    } catch (e: any) { cb?.({ text: `catalog unavailable: ${e.message}` }); return { success: false }; }
+  },
+  examples: [[
+    { name: "{{user1}}", content: { text: "What signals and regions are available?" } },
+    { name: "{{agent}}", content: { text: "Pulling the free catalog with valid signal/entity pairs…", actions: ["GAUGE_CATALOG"] } },
+  ]],
+};
+
+const checkFalsifiability: Action = {
+  name: "GAUGE_FALSIFIABILITY",
+  similes: ["GAUGE_CLAIM_CHECK", "GAUGE_PROOF_LEGS"],
+  description: "Free. Check whether Truth Bear's listed claims are falsifiable right now: how many evidence legs were checked and how many are currently failing. Verify the seller before you pay.",
+  validate: async () => true,
+  handler: async (rt, _m, _st, _o, cb) => {
+    try {
+      const d = await falsifiability(rt);
+      cb?.({ text: `Falsifiability: ${d.legs_checked ?? "?"} legs checked, ${d.legs_failing ?? "?"} currently failing (window ${d.window_days ?? "?"}d). ${NEUTRAL}`, content: d });
+      return { success: true };
+    } catch (e: any) { cb?.({ text: `falsifiability unavailable: ${e.message}` }); return { success: false }; }
+  },
+  examples: [[
+    { name: "{{user1}}", content: { text: "Can I trust these signals? Are the claims checkable?" } },
+    { name: "{{agent}}", content: { text: "Checking the free falsifiability report…", actions: ["GAUGE_FALSIFIABILITY"] } },
+  ]],
+};
+
 export const gaugePlugin: Plugin = {
   name: "gauge",
   description: "GAUGE — verifiable flood-risk, environmental (river / air quality / precipitation), agriculture (crop drought / heat / vegetation health), power-grid (electricity demand / renewable resource / energy inflation), shipping (route disruption / sea-state / vessel throughput) & regulatory-filing (8-K material events / late-filing delinquency / Form 4 insider) signals via x402 (USDC on Base, no API key). Free raw reading; paid screening-level records with official USGS/NOAA/USDM/EPA/CAMS/ERA5/FRED/Marine/SEC-EDGAR thresholds + statistical anomaly + record_hash provenance. Cross-validation bundles per region/grain belt/grid/chokepoint/company.",
-  actions: [checkFloodRisk, getRegion, checkCropDrought, checkGridStress, checkRouteDisruption, checkFilingDistress, getRiverFree],
+  actions: [getToolContract, getCatalog, checkFalsifiability, checkFloodRisk, getRegion, checkCropDrought, checkGridStress, checkRouteDisruption, checkFilingDistress, getRiverFree],
   providers: [],
   evaluators: [],
 };
