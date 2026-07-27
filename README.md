@@ -4,13 +4,32 @@
 
 Every record ships a `record_hash` (canonical SHA-256) plus its official source and observation time, so a buyer can **recompute the hash offline** and check it against a free endpoint. Pure description — no advice, no forecasts.
 
-- **Service base URL** — `https://aeml-x402.zeabur.app`
+---
+
+## ▶ Transacting agents start here
+
+**`GET https://truthbear-tg-counter.zeabur.app/agent/tool`**
+
+One free call returns the whole machine-readable contract: tool name and summary, **all entry points**,
+**status-code semantics** (`200 / 400 / 402 / 404 / 409 / 429 / 502 / 503`) and **pricing**.
+Point your framework's tool loader at that URL and you have everything needed to transact — no signup, no key.
+
+Sibling entry points on the same host:
+
+| Entry | Method | Use |
+|---|---|---|
+| `/agent/tool` | `GET` | **Start here.** Machine-readable contract + status semantics + pricing |
+| `/agent/query` | `POST` | Structured query in, structured answer out |
+| `/webhook/research` | `POST` | Longer research jobs, gated by an explicit cost-consent step |
+
+Then buy directly from the signal service below — or let the plugin do it for you.
+
+- **Signal service** — `https://aeml-x402.zeabur.app`
 - **npm plugin** — [`plugin-gauge`](https://www.npmjs.com/package/plugin-gauge) (ElizaOS)
-- **Machine-readable tool contract** — `GET https://truthbear-tg-counter.zeabur.app/agent/tool`
 
 ---
 
-## Start here (free, no payment, no key)
+## Free surfaces (no payment, no key)
 
 | What you want | Free endpoint |
 |---|---|
@@ -58,18 +77,12 @@ Three independent ways, in increasing order of trust:
 
 If a line genuinely has no ruler / no statistical strata / no data for that pair, the endpoint returns **`422` with `no_charge: true`** and a machine-readable `reason` — **you are not charged**. We would rather return nothing than sell a payload of nulls.
 
-## Tool contract for agent frameworks
-
-`GET https://truthbear-tg-counter.zeabur.app/agent/tool` returns a machine-readable descriptor: tool name, summary, entry points, **status-code semantics** (`200/400/402/404/409/429/502/503`) and pricing. Point your framework's tool loader at it.
-
-Sibling entry points on the same host: `POST /agent/query` (structured query) and `POST /webhook/research` (cost-consent gated).
-
 ## What is in this repo
 
-| Path | What |
-|---|---|
-| [`plugin-gauge/`](./plugin-gauge) | Source of the published npm package (ElizaOS plugin) |
-| [`verifier/`](./verifier) | Standalone offline verifier — recompute `record_hash` yourself, no network |
+| Path | What | Source of truth |
+|---|---|---|
+| [`plugin-gauge/`](./plugin-gauge) | ElizaOS plugin, published on npm as `plugin-gauge` | **This repo** — edit here, then `npm publish` |
+| [`verifier/`](./verifier) | Standalone offline verifier — recompute `record_hash` yourself, no network | Mirrored from the service; a fingerprint check fails the build if it drifts |
 
 ## Scope
 
