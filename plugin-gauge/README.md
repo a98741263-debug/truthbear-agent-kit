@@ -6,7 +6,7 @@
 
 Let an [ElizaOS](https://github.com/elizaOS/eliza) agent pull **verifiable flood-risk / river-anomaly** records (and air quality / precipitation) and **pay per call in USDC on Base** — no API key, no signup.
 
-Every record ships with `record_hash` + OpenTimestamps (Bitcoin-anchored) provenance. **Pure description** — official-source facts (USGS / NOAA / EPA / CAMS / ERA5) + back-testable statistics; the agent decides. Payment settles **directly to the provider wallet** via x402 (EIP-3009, gasless).
+Every record ships with a `record_hash` — the canonical sha256 of the record's core fields, recomputable offline. **Pure description** — official-source facts (USGS / NOAA / EPA / CAMS / ERA5) + back-testable statistics; the agent decides. Payment settles **directly to the provider wallet** via x402 (EIP-3009, gasless).
 
 Backed by the GAUGE service at **https://aeml-x402.zeabur.app** (discovery: [`/.well-known/agent.json`](https://aeml-x402.zeabur.app/.well-known/agent.json) · [`/.well-known/x402`](https://aeml-x402.zeabur.app/.well-known/x402) · [`/llms.txt`](https://aeml-x402.zeabur.app/llms.txt)).
 
@@ -62,7 +62,14 @@ const runtime = new AgentRuntime({
 
 ## Verify (zero-trust)
 
-Each record carries `record_hash` (canonical sha256) + Merkle root + OpenTimestamps (Bitcoin). Re-check with `POST /verify` or `/proof/:record_hash`.
+Each record carries a `record_hash` — the canonical sha256 of the record's core fields, which you can recompute
+yourself offline. Re-check with `POST /verify`, `GET /proof/:record_hash`, or the free
+`GET /gauge/verify?format=json&hash=…`.
+
+> **Bitcoin / OpenTimestamps anchoring: RETIRED.** It was ruled out of implementation on 2026-07-23 and was never
+> actually stamped. Earlier versions of this README advertised it — that was wrong, and this corrects it.
+> What you actually get: **integrity** from `record_hash`, and **timeliness** from the official `source_ref`
+> plus `observed_at`. The live service says the same in `GET /proof/:record_hash` → `proof.bitcoin_anchoring`.
 
 ## Build & publish (maintainers)
 
