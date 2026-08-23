@@ -50,25 +50,28 @@ import { createHash } from 'node:crypto';
 //   `basis` 的理由不同但同族：**它是對方法的描述，不是被描述的事實**，
 //   改寫措辭（翻譯、修錯字）不該讓同一個事實產生第二個 record_hash。
 //   ★這正是本檔開頭那個教訓的同型：不該進 core 的東西進了 core，代價是雜湊會為了非事實而變動。
-// ═══ ★★分段上線：先【會驗】v4，暫時仍【發】v3 ═══ 2026-08-23
+// ═══ ★★分段上線【已完成】═══ 2026-08-23
 //
-// 【為什麼不能一次到位】公開 Agent Kit（github.com/CHANGCHINFU/truthbear-agent-kit）
-//   也 vendored 了本檔 —— 那是【買家的離線驗證器】。產線若先發 v4 雜湊，
+// 【為什麼要分段】公開 Agent Kit（github.com/CHANGCHINFU/truthbear-agent-kit）
+//   也 vendored 了本檔 —— 那是【買家的離線驗證器】。伺服器若先發 v4 雜湊，
 //   買家用舊 Kit 驗會失敗，「可離線自驗」那塊招牌當場跳票。
-//   ⇒ 標準做法：先讓兩邊都【看得懂】新版，等驗證器鋪開了，再切換【產出】版本。
+//   ⇒ 先讓驗證器出去，伺服器才開始發新版。
 //
-// 【現在的狀態】
-//   · SUPPORTED_VERSIONS 已含 4 ⇒ 我方 /gauge/verify 已經驗得過 v4 雜湊
-//   · HASH_CORE_VERSION 仍是 3 ⇒ 新記錄仍發 v3，舊 Kit 一切照常
+// 【實際執行的兩步，順序不可反】
+//   ① 2026-08-23：公開 Kit push 含 v4（commit dfa2689，已由 GitHub API 讀回確認），
+//      此時伺服器仍 `HASH_CORE_VERSION = 3` —— 買家只會拿到他驗得懂的東西。
+//   ② 2026-08-23：確認 ① 之後才切 `HASH_CORE_VERSION = 4`。
+//   ★下次再換版（v5…）照這兩步走，不要合成一步。
 //
-// 【切換條件（唯一一條）】公開 Agent Kit 已經 push 並含 v4 的 signal-hash.js。
-//   屆時把下面這個 3 改成 4，並同步改 test/hash-vectors-shared.test.mjs 的
-//   「目前產出版本」那條（三份拷貝一起）。★不要偷偷改：那條測試就是這個決定的閘。
+// 【現在的狀態】發 v4、驗 v4/v3/v2/v1。舊引用一律仍驗得過並標 `legacy: true`。
 //
-// ⚠️ 在切換之前，`lifecycle.basis` 仍在 core 裡 ⇒ /mcp/server 那 35,700 列的中文
-//   仍然改不動（改了它們已存的 v3 hash 就對不上）。那是這次分段的已知代價。
+// ★同一天一併處理的一次性資料事：`/mcp/server` 與 `/trust/*` 那批 35,700 列的
+//   `lifecycle.basis` 是中文（對 AI 買家等於亂碼）。v4 把 basis 移出 core 之後，
+//   由 `scripts/refresh-lifecycle-basis.mjs` 改值並【同時】以 v4 重算回寫 record_hash。
+//   ⚠️ 已知且已裁決的代價：那批**已發出的 v3 引用**自此對不上
+//   （實據：該批近 30 天只有排程健檢探針碰過、外部成交 $0）。
 export const LATEST_CORE_VERSION = 4;           // 已定義的最新 core（可驗）
-export const HASH_CORE_VERSION = 3;             // ★目前【產出】用這版（見上方切換條件）
+export const HASH_CORE_VERSION = 4;             // ★已於 2026-08-23 切換（完成條件見下方）
 export const SUPPORTED_VERSIONS = [4, 3, 2, 1]; // /verify 的嘗試順序(新的先)
 
 // ── v1:凍結的舊 canonicalize。不得再改動一個字元 —— 它的唯一職責是重現【已發出】的 hash。──
