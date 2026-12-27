@@ -1,5 +1,12 @@
 # Truth Bear · Agent Kit
 
+> **Wave 2 — Trustless Autonomous AI Circuit-Breaker Node:** 3 lights (`BLUE` / `YELLOW` / `RED`) × 8 selectable domains (`C0–C7`), fail-safe auto-cutoff on outage, 100% smart-contract enforcement, zero babysitting.
+>
+> - **Base Mainnet** (`chainId: 8453`, Sourcify `exact_match`): `TruthBearBeaconV2` [`0x0cCf506E0d8782979Ad041765Df0cD20F22B7Ecb`](https://basescan.org/address/0x0cCf506E0d8782979Ad041765Df0cD20F22B7Ecb) · `TruthBearAgentVaultFactory` [`0xAD2e371B2a01EACfaea1fA595C61f9F32c38fB6E`](https://basescan.org/address/0xAD2e371B2a01EACfaea1fA595C61f9F32c38fB6E)
+> - **Get started:** [Quickstart](https://api.truthbear.co/v2/quickstart?format=html) ([JSON](https://api.truthbear.co/v2/quickstart.json)) · [Pre-trade gate](https://api.truthbear.co/v2/pretrade-gate) ([spec](https://api.truthbear.co/v2/pretrade-gate/spec))
+> - **Live data & trust:** [Real-time SSE stream](https://api.truthbear.co/v2/stream) · [Objective accuracy & trust audit](https://api.truthbear.co/v2/trust)
+> - **Canonical docs:** [mcp-gauge](https://github.com/CHANGCHINFU/mcp-gauge) — full Wave 2 documentation and plug-and-play examples (Hyperliquid/Arbitrum Python, Base Solidity, Solana TS).
+
 **Verifiable, official-source signals for AI agents — pay per call over [x402](https://x402.org) (USDC on Base & Solana). No API key. No account.**
 
 Every record ships a `record_hash` (canonical SHA-256) plus its official source and observation time, so a buyer can **recompute the hash offline** and check it against a free endpoint. Pure description — no advice, no forecasts.
